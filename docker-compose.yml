@@ -1,0 +1,33 @@
+services:
+  vyplo:
+    build: .
+    container_name: vyplo
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8787
+      - VYPLO_DATA_DIR=/app/.local-data
+      - VYPLO_STORAGE_DIR=/app/storage
+      - DEFAULT_LANG=${DEFAULT_LANG:-en}
+      # Leave empty in production to derive from trusted request origin, or set canonical https://your-domain.com:
+      - SITE_URL=${SITE_URL:-}
+      - SESSION_SECRET=${SESSION_SECRET:?Set SESSION_SECRET in .env (run: npx vyplo init)}
+      # Leave IP_SALT empty so Vyplo derives a unique cryptographic salt from .session_secret (never use a hardcoded static salt):
+      - IP_SALT=${IP_SALT:-}
+      # Set TRUST_PROXY=1 behind Nginx, Caddy, Traefik, or Cloudflare Tunnel so X-Forwarded-* headers and Secure cookies work properly:
+      - TRUST_PROXY=${TRUST_PROXY:-0}
+      - TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS:-1}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    volumes:
+      - vyplo_data:/app/.local-data
+      - vyplo_storage:/app/storage
+
+volumes:
+  vyplo_data:
+  vyplo_storage:

@@ -1,0 +1,215 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-verify:
+    name: Node.js ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install devDependencies (wrangler only)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Verify zero runtime dependencies and src/core portability
+        run: |
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const runtimeDeps = Object.keys(pkg.dependencies || {});
+          if (runtimeDeps.length > 0) {
+            console.error('Forbidden runtime dependencies in package.json:', runtimeDeps);
+            process.exit(1);
+          }
+          console.log('Verified: 0 runtime dependencies in package.json');
+
+          const violations = [];
+          const clientNodeViolations = [];
+          const clientCoreViolations = [];
+          const importRe = /(?:^|[;\r\n])\s*(?:import|export)\b[^;\r\n]*?['"]node:[^'"]+['"]|\b(?:import|require)\s*\(\s*['"]node:[^'"]+['"]\s*\)/gm;
+          const coreImportRe = /(?:^|[;\r\n])\s*(?:import|export)\b[^;\r\n]*?['"][^'"]*(?:\.\.\/core\/|src\/core(?:\/|$))[^'"]*['"]|\b(?:import|require)\s*\(\s*['"][^'"]*(?:\.\.\/core\/|src\/core(?:\/|$))[^'"]*['"]\s*\)/gm;
+
+          function walk(dir, onFile) {
+            if (!fs.existsSync(dir)) return;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                walk(full, onFile);
+              } else if (/\.(m?js|cjs)$/.test(entry.name)) {
+                const raw = fs.readFileSync(full, 'utf8');
+                const noComments = raw
+                  .replace(/\/\*[\s\S]*?\*\//g, '')
+                  .replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+                onFile(full, noComments);
+              }
+            }
+          }
+
+          walk('src/core', (full, noComments) => {
+            const matches = noComments.match(importRe);
+            if (matches) {
+              violations.push({ file: full, matches });
+            }
+          });
+          if (violations.length > 0) {
+            console.error('Forbidden node:* imports in src/core/:', JSON.stringify(violations, null, 2));
+            process.exit(1);
+          }
+          console.log('Verified: zero node:* imports in src/core/');
+
+          walk('src/client', (full, noComments) => {
+            const nodeMatches = noComments.match(importRe);
+            if (nodeMatches) {
+              clientNodeViolations.push({ file: full, matches: nodeMatches });
+            }
+            const coreMatches = noComments.match(coreImportRe);
+            if (coreMatches) {
+              clientCoreViolations.push({ file: full, matches: coreMatches });
+            }
+          });
+          if (clientNodeViolations.length > 0) {
+            console.error('Forbidden node:* imports in src/client/:', JSON.stringify(clientNodeViolations, null, 2));
+            process.exit(1);
+          }
+          if (clientCoreViolations.length > 0) {
+            console.error('Forbidden ../core/ or src/core imports in src/client/:', JSON.stringify(clientCoreViolations, null, 2));
+            process.exit(1);
+          }
+          console.log('Verified: zero node:* and ../core/ imports in src/client/');
+          EOF
+
+      - name: Run core test suite
+        run: |
+          shopt -s nullglob
+          TEST_FILES=()
+          for f in tests/*.test.mjs; do
+            if [ "$f" = "tests/site.test.mjs" ] && { [ ! -f "site/index.html" ] || [ ! -f "scripts/serve-site.mjs" ]; }; then
+              echo "Skipping $f (marketing site assets not present)"
+              continue
+            fi
+            if [ "$f" = "tests/api-v1-site-sync.test.mjs" ] && [ ! -f "scripts/blog-renderer.mjs" ]; then
+              echo "Skipping $f (scripts/blog-renderer.mjs not present)"
+              continue
+            fi
+            TEST_FILES+=("$f")
+          done
+          if [ "${#TEST_FILES[@]}" -eq 0 ]; then
+            echo "No test files found under tests/*.test.mjs"
+            exit 1
+          fi
+          echo "Running ${#TEST_FILES[@]} test files: ${TEST_FILES[*]}"
+          node --test --test-concurrency=2 --test-force-exit "${TEST_FILES[@]}"
+
+      - name: Verify npm package hygiene (npm pack --dry-run --json)
+        run: |
+          node --input-type=module << 'EOF'
+          import { spawnSync } from 'node:child_process';
+
+          const res = spawnSync('npm', ['pack', '--dry-run', '--json'], {
+            encoding: 'utf8',
+            maxBuffer: 10 * 1024 * 1024,
+          });
+
+          if (res.status !== 0) {
+            console.error('npm pack --dry-run --json failed with status:', res.status);
+            if (res.stderr) console.error(res.stderr);
+            process.exit(1);
+          }
+
+          const stderrText = String(res.stderr || '');
+          const warnLines = stderrText
+            .split(/\r?\n/)
+            .filter((line) => /^\s*npm\s+warn\b/i.test(line));
+          if (warnLines.length > 0) {
+            console.error('npm pack produced warnings:\n' + warnLines.join('\n'));
+            process.exit(1);
+          }
+
+          let parsed;
+          try {
+            parsed = JSON.parse(String(res.stdout || '').trim());
+          } catch (err) {
+            console.error('Failed to parse npm pack JSON output:', err.message);
+            process.exit(1);
+          }
+
+          const entry = Array.isArray(parsed) ? parsed[0] : parsed;
+          const files = Array.isArray(entry?.files) ? entry.files.map((f) => String(f.path || '')) : [];
+          if (files.length === 0) {
+            console.error('npm pack reported 0 files.');
+            process.exit(1);
+          }
+
+          const forbiddenPatterns = [
+            /(^|\/)\.env(\.|$)/i,
+            /(^|\/)\.dev\.vars$/i,
+            /(^|\/)\.session_secret$/i,
+            /(^|\/)(credentials|auth)\.json$/i,
+            /(^|\/)\.mcp\.json$/i,
+            /(^|\/)id_(rsa|ed25519)(\.pub)?$/i,
+            /\.(sqlite|sqlite-wal|sqlite-shm|db|db-wal|db-shm|tgz|log|pem|key)$/i,
+            /^(site|playground|docs\/memory|\.local-data|storage|\.archive|\.wrangler|\.agents|scripts)\//i,
+            /^LBC_Demo_Keyword_Map_Update\.html$/i,
+            /^CLAUDE\.md$/i,
+          ];
+
+          const forbiddenHits = files.filter((p) => forbiddenPatterns.some((re) => re.test(p)));
+          if (forbiddenHits.length > 0) {
+            console.error('Forbidden or sensitive files found in npm pack:', forbiddenHits);
+            process.exit(1);
+          }
+
+          const requiredFiles = [
+            'package.json',
+            'bin/cli.js',
+            'src/worker.js',
+            'src/node-server.mjs',
+            'public/assets/embed.js',
+            'LICENSE',
+            'LICENSE-MIT',
+            'README.md',
+          ];
+          const fileSet = new Set(files);
+          const missingRequired = requiredFiles.filter((req) => !fileSet.has(req));
+          if (missingRequired.length > 0) {
+            console.error('Missing required core files in npm pack:', missingRequired);
+            process.exit(1);
+          }
+
+          console.log(`Verified: npm pack --dry-run --json passed (${files.length} files, 0 warnings, 0 forbidden files)`);
+          EOF
+
+      - name: Verify Cloudflare Workers bundle (dry-run)
+        run: npx wrangler deploy --dry-run

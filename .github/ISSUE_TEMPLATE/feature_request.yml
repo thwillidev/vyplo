@@ -1,0 +1,62 @@
+name: Feature Request
+description: Propose an improvement or capability aligned with Vyplo's product constitution (IDENTITY.md).
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before proposing a feature, please read `IDENTITY.md` at the repository root.
+        Vyplo protects **0 runtime npm dependencies**, **Workers + Node.js portability**, and **frontend freedom**.
+        Features on the `IDENTITY.md` Red List (runtime theme engine, WordPress PHP/CSS emulation, Visual Studio/Elementor expansion, e-commerce in core) are out of scope for CMS core.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - CMS Core / Admin
+        - REST API v1 / OpenAPI 3.1
+        - MCP Server (/mcp) / AI Providers
+        - CLI (npx vyplo)
+        - Universal Embed (/embed.js) / Connectors
+        - SEO & GEO Modules
+        - Importers / Migrations
+        - Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement / Use Case
+      description: What problem are you trying to solve, and what stack or workflow are you using?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the API, CLI, or core behavior you propose. Explain how it works on both Cloudflare Workers and Node.js 22.13+.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Could this live cleanly in user frontend code, an external connector, or an optional plugin instead of CMS core?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: identity_alignment
+    attributes:
+      label: IDENTITY.md Scope Check
+      options:
+        - label: I read IDENTITY.md and confirmed this proposal does not conflict with the Red List (no theme engine, no WP PHP/CSS emulation, no page-builder expansion, no e-commerce in core).
+          required: true
+        - label: This proposal requires 0 runtime npm dependencies and works across both Cloudflare Workers (D1 + R2) and Node.js 22.13+ (node:sqlite).
+          required: true

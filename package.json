@@ -1,0 +1,74 @@
+{
+  "name": "vyplo",
+  "version": "1.0.0",
+  "description": "The Zero-Dependency Edge & AI-Native CMS for Cloudflare Workers and Node.js (SSR + Headless API v1 + OpenAPI 3.1 + Native MCP Server)",
+  "author": "Yassine AMRANY (Vyplo) <contact@vyplo.dev>",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://vyplo.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vyplocms/vyplo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vyplocms/vyplo/issues"
+  },
+  "keywords": [
+    "cms",
+    "headless-cms",
+    "cloudflare-workers",
+    "edge-cms",
+    "mcp",
+    "ai-native",
+    "sqlite",
+    "d1",
+    "zero-dependency",
+    "seo",
+    "geo"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "private": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/client/headless-runtime.js",
+    "./client": "./src/client/headless-runtime.js",
+    "./*": "./*"
+  },
+  "bin": {
+    "vyplo": "bin/cli.js"
+  },
+  "files": [
+    "bin/cli.js",
+    "bin/cli-ui.mjs",
+    "bin/connect.mjs",
+    "bin/doctor.mjs",
+    "bin/local-import.mjs",
+    "bin/verify.mjs",
+    "src/",
+    "migrations/",
+    "public/",
+    "wrangler.jsonc",
+    "Dockerfile",
+    "docker-compose.yml",
+    "AGENTS.md",
+    "README.md",
+    "LICENSE",
+    "LICENSE-MIT",
+    "TRADEMARK.md",
+    "CLA.md"
+  ],
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:node": "node src/node-server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "start": "node src/node-server.mjs",
+    "deploy": "wrangler deploy",
+    "deploy:cf": "node bin/cli.js deploy:cf",
+    "db:migrate:local": "wrangler d1 migrations apply vyplo-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply vyplo-db --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

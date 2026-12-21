@@ -1,0 +1,88 @@
+name: Bug Report
+description: Report a reproducible bug in Vyplo CMS, CLI, REST API, MCP server, or /embed.js.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug in Vyplo.
+        **Do NOT report security vulnerabilities here.** For private disclosure, follow `SECURITY.md` and email `contact@vyplo.dev`.
+
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime / Component
+      description: Where did this issue occur?
+      options:
+        - Node.js 22.13+ (node:sqlite)
+        - Cloudflare Workers (D1 + R2)
+        - Docker / Docker Compose
+        - CLI (npx vyplo)
+        - Universal Embed (/embed.js) or SDK
+        - MCP Server (/mcp)
+        - REST API v1 / OpenAPI 3.1
+        - Admin Dashboard UI
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Site Architecture Mode
+      options:
+        - fullstack
+        - static_host
+        - headless
+        - Not applicable
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Vyplo Version & Environment
+      description: Include Vyplo version (from `vyplo --version`), Node.js or Wrangler version, and OS.
+      placeholder: "Vyplo 1.0.0, Node.js 22.14.0, Ubuntu 24.04"
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Provide minimal, exact steps or commands to reproduce the issue.
+      placeholder: |
+        1. Run `npx vyplo init`
+        2. Start server with `npx vyplo start`
+        3. Call `GET /api/v1/...`
+    validations:
+      required: true
+
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: Describe what you expected to happen and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Error Output
+      description: Paste relevant console logs, HTTP status codes, or stack traces (redact any secrets or tokens).
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-Submission Checks
+      options:
+        - label: I searched existing issues to confirm this bug is not already reported.
+          required: true
+        - label: I redacted all API tokens, session secrets, and private credentials from logs.
+          required: true

@@ -1,0 +1,67 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vyplo",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vyplo-db",
+      "database_id": "REPLACE_WITH_D1_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "vyplo-media"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  // Periodic cron trigger used when DEMO_MODE is enabled (no-op in normal production)
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  },
+  "vars": {
+    // Omit SITE_URL to derive origin automatically from incoming requests, or set your canonical HTTPS origin:
+    // "SITE_URL": "https://your-domain.com",
+    // Set SESSION_SECRET via `npx wrangler secret put SESSION_SECRET` (>= 32 random chars) in production.
+    "DEFAULT_LANG": "en"
+  },
+  "env": {
+    "staging": {
+      "name": "vyplo-staging",
+      "triggers": {
+        "crons": ["0 */6 * * *"]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vyplo-db-staging",
+          "database_id": "REPLACE_WITH_STAGING_D1_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "MEDIA_BUCKET",
+          "bucket_name": "vyplo-media-staging"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "vars": {
+        // Omit SITE_URL to derive from staging request origin, or set explicitly for staging:
+        "DEFAULT_LANG": "en"
+      }
+    }
+  }
+}
