@@ -18,7 +18,7 @@
 
 Vyplo is a portable, **Fair Source** CMS built in **100% Vanilla JavaScript (ES Modules)** with **0 runtime npm dependencies**. It runs identically on **Cloudflare Workers (D1 + R2 + Workers AI)** and **Node.js 22.13+ / Docker / VPS (`node:sqlite` + local disk)**, and ships with a native **Headless REST API v1**, **OpenAPI 3.1**, **Remote MCP Server (`/mcp`)**, and a universal **`/embed.js`** drop-in script.
 
-- Website: [vyplo.dev](https://vyplo.dev) | Live Demo: [try.vyplo.dev](https://try.vyplo.dev) | Documentation: [vyplo.dev/docs](https://vyplo.dev/docs)
+- Website: [vyplo.dev](https://vyplo.dev) | Live Demo: [try.vyplo.dev](https://try.vyplo.dev) | Documentation: [vyplo.dev/docs](https://vyplo.dev/docs) | [npm](https://www.npmjs.com/package/vyplo)
 - Community & Updates: [X (@vyplocms)](https://x.com/vyplocms) | [YouTube (@vyplocms)](https://www.youtube.com/@vyplocms) | [contact@vyplo.dev](mailto:contact@vyplo.dev)
 
 ---
