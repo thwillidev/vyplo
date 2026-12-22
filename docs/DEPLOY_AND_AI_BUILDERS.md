@@ -186,6 +186,29 @@ Strict rules:
 
 ## Part 3: MCP Clients & ChatGPT Plugins
 
+---
+
+
+### Antigravity App & IDE Quick Setup (`serverUrl`)
+
+Unlike clients that use `"url"`, **Google Antigravity** expects `"serverUrl"` in `mcp_config.json` (global config) or `.agents/mcp_config.json` (per project):
+
+```json
+{
+  "mcpServers": {
+    "vyplo": {
+      "serverUrl": "https://cms.yourdomain.com/mcp",
+      "headers": {
+        "Authorization": "Bearer vy_YOUR_API_TOKEN"
+      }
+    }
+  }
+}
+```
+
+- **Automatic setup:** Paste your `/mcp` URL and `vy_` Bearer token directly in an Antigravity chat and ask the agent to add Vyplo to `mcp_config.json` (or `.agents/mcp_config.json`), then start a new conversation.
+- **Manual UI setup:** Open **Plugins -> Installed -> MCP Servers** in Antigravity App (or **... -> MCP Servers -> Manage MCP Servers -> View raw config** in the IDE), or ask Antigravity for the exact local path to `mcp_config.json`.
+
 | Client | Endpoint | Auth Supported | Status |
 | --- | --- | --- | --- |
 | **Claude Code, Cursor, Antigravity, VS Code, Windsurf, Codex** | `POST https://cms.yourdomain.com/mcp` | `Authorization: Bearer vy_...` | **Native (Works out of the box):** 14 MCP tools + 4 prompts |
